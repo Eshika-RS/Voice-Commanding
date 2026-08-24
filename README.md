@@ -1,5 +1,6 @@
 # Basket & Voice — Voice Command Shopping Assistant
 
+link: https://boisterous-vacherin-2c0f1e.netlify.app/
 A single-file voice-first shopping list app built for the assignment brief, with two
 original features not asked for in the spec: **Pantry Pulse** and **Store Walk Route**.
 
