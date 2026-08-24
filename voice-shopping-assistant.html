@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basket &amp; Voice — Smart Shopping List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1F2A24;
+    --bg:#EEF3EA;
+    --card:#FFFFFF;
+    --card-border:#D9E3D3;
+    --basil:#2F4B3C;
+    --basil-dark:#1E332A;
+    --tomato:#C1442D;
+    --citrus:#E8A93B;
+    --muted:#6B7A70;
+    --shadow: 0 2px 10px rgba(31,42,36,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;
+    background-image: radial-gradient(circle at 1px 1px, rgba(47,75,60,0.07) 1px, transparent 0);
+    background-size: 22px 22px;}
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 90px;}
+
+  /* Header */
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .brand{display:flex;align-items:baseline;gap:8px;}
+  .brand h1{font-family:'Fraunces',serif;font-weight:700;font-size:26px;margin:0;color:var(--basil-dark);letter-spacing:-0.5px;}
+  .brand span{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+  select.lang{border:1px solid var(--card-border);background:var(--card);border-radius:8px;padding:6px 8px;font-family:'Inter';font-size:12px;color:var(--ink);}
+
+  /* Voice orb section */
+  .orb-card{background:var(--card);border:1px solid var(--card-border);border-radius:20px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px;}
+  .orb-row{display:flex;align-items:center;gap:16px;}
+  #orb{
+    width:64px;height:64px;border-radius:50%;flex-shrink:0;
+    background:radial-gradient(circle at 35% 30%, #3c6250, var(--basil-dark));
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 4px 14px rgba(31,51,42,0.35);
+    transition:transform .15s ease;border:none;
+  }
+  #orb:active{transform:scale(0.94);}
+  #orb.listening{animation:pulse 1.1s infinite;background:radial-gradient(circle at 35% 30%, var(--tomato), #8f2d1d);}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(193,68,45,0.45);}
+    70%{box-shadow:0 0 0 16px rgba(193,68,45,0);}
+    100%{box-shadow:0 0 0 0 rgba(193,68,45,0);}
+  }
+  #orb svg{width:26px;height:26px;fill:#fff;}
+  .orb-text{flex:1;}
+  .orb-text .status{font-size:13px;color:var(--muted);margin-bottom:4px;font-family:'IBM Plex Mono',monospace;}
+  .orb-text .transcript{font-family:'Fraunces',serif;font-size:17px;min-height:24px;color:var(--basil-dark);}
+  .text-row{display:flex;gap:8px;margin-top:14px;}
+  .text-row input{flex:1;border:1px solid var(--card-border);border-radius:10px;padding:10px 12px;font-family:'Inter';font-size:14px;background:#FBFAF6;}
+  .text-row button{background:var(--basil);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;font-size:13px;}
+  .parse-chip{display:none;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--basil-dark);background:#EAF1E7;border:1px dashed var(--card-border);border-radius:8px;padding:8px 10px;}
+  .parse-chip.show{display:block;}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;}
+  .tabs button{flex-shrink:0;border:1px solid var(--card-border);background:var(--card);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;}
+  .tabs button.active{background:var(--basil);color:#fff;border-color:var(--basil);}
+
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:translateY(0);}}
+
+  /* List items */
+  .item-card{background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;}
+  .item-card .cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .item-card .info{flex:1;min-width:0;}
+  .item-card .name{font-weight:600;font-size:14.5px;text-transform:capitalize;}
+  .item-card .meta{font-size:11.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .item-card .actions{display:flex;gap:6px;}
+  .icon-btn{border:1px solid var(--card-border);background:#FBFAF6;border-radius:8px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--muted);}
+  .icon-btn:hover{color:var(--tomato);}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 10px;font-family:'Fraunces',serif;font-style:italic;}
+
+  .sub-row{margin-top:8px;padding-top:8px;border-top:1px dashed var(--card-border);display:none;flex-wrap:wrap;gap:6px;}
+  .sub-row.show{display:flex;}
+  .sub-chip{background:#FDF3E4;border:1px solid var(--citrus);color:#8a5c14;font-size:11.5px;padding:4px 9px;border-radius:999px;cursor:pointer;font-weight:600;}
+
+  /* Route (signature element) */
+  .route-wrap{position:relative;padding-left:26px;}
+  .route-wrap::before{content:'';position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:repeating-linear-gradient(to bottom, var(--basil) 0 6px, transparent 6px 11px);}
+  .stop{position:relative;margin-bottom:18px;}
+  .stop .num{position:absolute;left:-26px;top:0;width:20px;height:20px;border-radius:50%;background:var(--basil);color:#fff;font-family:'IBM Plex Mono';font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+  .stop .cat-label{font-family:'Fraunces',serif;font-weight:600;font-size:16px;color:var(--basil-dark);margin-bottom:6px;}
+  .stop .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .stop .chips span{background:var(--card);border:1px solid var(--card-border);border-radius:8px;padding:5px 10px;font-size:12.5px;text-transform:capitalize;}
+
+  /* Pulse */
+  .pulse-card{background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow);position:relative;}
+  .pulse-card::before{content:'';position:absolute;top:10px;left:10px;width:8px;height:8px;border-radius:50%;background:var(--bg);border:1px solid var(--card-border);}
+  .pulse-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;padding-left:10px;}
+  .pulse-top .name{font-weight:700;text-transform:capitalize;font-family:'Fraunces',serif;font-size:15px;}
+  .pulse-top .days{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+  .meter{height:8px;border-radius:6px;background:#EEF1EC;overflow:hidden;margin-left:10px;}
+  .meter-fill{height:100%;border-radius:6px;}
+  .low-tag{display:inline-block;margin-top:6px;margin-left:10px;font-size:10.5px;font-weight:700;color:#fff;background:var(--tomato);padding:2px 8px;border-radius:999px;letter-spacing:.3px;}
+  .quick-add{margin-left:10px;margin-top:8px;background:none;border:1px solid var(--basil);color:var(--basil);font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer;}
+
+  /* Seasonal */
+  .season-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .season-item{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:12px;text-align:center;box-shadow:var(--shadow);}
+  .season-item .emoji{font-size:22px;}
+  .season-item .name{font-weight:600;font-size:13px;text-transform:capitalize;margin:6px 0;}
+  .season-item button{border:none;background:var(--citrus);color:#4a3106;font-weight:700;font-size:11px;padding:5px 12px;border-radius:999px;cursor:pointer;}
+
+  /* Search */
+  .search-box{display:flex;gap:8px;margin-bottom:12px;}
+  .search-box input{flex:1;border:1px solid var(--card-border);border-radius:10px;padding:10px 12px;font-size:14px;background:var(--card);}
+  .product-card{background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow);}
+  .product-card .pname{font-weight:600;font-size:14px;}
+  .product-card .pbrand{font-size:11.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .product-card .pprice{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--basil-dark);margin-right:10px;}
+  .product-row-right{display:flex;align-items:center;}
+
+  /* Toast */
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--basil-dark);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:all .25s ease;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,0.25);z-index:50;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #toast.error{background:var(--tomato);}
+
+  .section-title{font-family:'Fraunces',serif;font-size:15px;font-weight:600;color:var(--basil-dark);margin:4px 0 10px;}
+  .hint{font-size:11.5px;color:var(--muted);margin-bottom:12px;}
+  @media (max-width:420px){.season-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>🧺 Basket &amp; Voice</h1>
+      <span>v1.0</span>
+    </div>
+    <select class="lang" id="langSelect">
+      <option value="en-US">English</option>
+      <option value="hi-IN">हिन्दी</option>
+      <option value="es-ES">Español</option>
+      <option value="fr-FR">Français</option>
+    </select>
+  </header>
+
+  <div class="orb-card">
+    <div class="orb-row">
+      <button id="orb" title="Tap to speak">
+        <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <div class="orb-text">
+        <div class="status" id="orbStatus">tap the orb, or type below</div>
+        <div class="transcript" id="transcript">Say "add milk" or "find toothpaste under $5"</div>
+      </div>
+    </div>
+    <div class="text-row">
+      <input id="textInput" type="text" placeholder='Try: "I need 2 bottles of water" …'>
+      <button id="sendText">Send</button>
+    </div>
+    <div class="parse-chip" id="parseChip"></div>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="list" class="active">List</button>
+    <button data-tab="route">Store Route</button>
+    <button data-tab="pulse">Pantry Pulse</button>
+    <button data-tab="season">In Season</button>
+    <button data-tab="search">Search</button>
+  </div>
+
+  <div class="panel active" id="panel-list">
+    <div class="section-title">Your list</div>
+    <div id="listItems"></div>
+  </div>
+
+  <div class="panel" id="panel-route">
+    <div class="section-title">Walk-the-store order</div>
+    <div class="hint">Your list, arranged the way a real store is laid out — so you never backtrack.</div>
+    <div class="route-wrap" id="routeItems"></div>
+  </div>
+
+  <div class="panel" id="panel-pulse">
+    <div class="section-title">Pantry Pulse — what's about to run out</div>
+    <div class="hint">Predicts days remaining from typical shelf life, not just "you bought this before."</div>
+    <div id="pulseItems"></div>
+  </div>
+
+  <div class="panel" id="panel-season">
+    <div class="section-title" id="seasonTitle">In season this month</div>
+    <div class="season-grid" id="seasonItems"></div>
+  </div>
+
+  <div class="panel" id="panel-search">
+    <div class="section-title">Voice-activated search</div>
+    <div class="hint">Say or type things like "find organic apples" or "toothpaste under $5".</div>
+    <div class="search-box">
+      <input id="searchInput" type="text" placeholder="Search products…">
+    </div>
+    <div id="searchResults"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ---------------- Data ---------------- */
+const AISLE_ORDER = ['produce','bakery','dairy','meat','frozen','pantry','beverages','household','other'];
+const AISLE_LABEL = {produce:'Produce',bakery:'Bakery',dairy:'Dairy & Eggs',meat:'Meat & Seafood',frozen:'Frozen',pantry:'Pantry & Dry Goods',beverages:'Beverages',household:'Household',other:'Everything Else'};
+const CAT_COLOR = {produce:'#5C8A3A',bakery:'#C48A3D',dairy:'#4A90A4',meat:'#B24A3D',frozen:'#5B7FB5',pantry:'#8A6D3B',beverages:'#3E7C6B',household:'#8A6FA8',other:'#6B7A70'};
+
+const CATEGORY_MAP = {
+  'milk':{category:'dairy',decay:5},'almond milk':{category:'dairy',decay:7},'oat milk':{category:'dairy',decay:7},
+  'egg':{category:'dairy',decay:21},'eggs':{category:'dairy',decay:21},'cheese':{category:'dairy',decay:14},
+  'yogurt':{category:'dairy',decay:7},'butter':{category:'dairy',decay:30},
+  'bread':{category:'bakery',decay:5},'bagel':{category:'bakery',decay:5},'bagels':{category:'bakery',decay:5},
+  'banana':{category:'produce',decay:5},'bananas':{category:'produce',decay:5},'apple':{category:'produce',decay:14},'apples':{category:'produce',decay:14},
+  'tomato':{category:'produce',decay:7},'tomatoes':{category:'produce',decay:7},'onion':{category:'produce',decay:21},'onions':{category:'produce',decay:21},
+  'potato':{category:'produce',decay:30},'potatoes':{category:'produce',decay:30},'lettuce':{category:'produce',decay:5},
+  'spinach':{category:'produce',decay:4},'carrot':{category:'produce',decay:21},'carrots':{category:'produce',decay:21},
+  'orange':{category:'produce',decay:14},'oranges':{category:'produce',decay:14},'grapes':{category:'produce',decay:7},
+  'avocado':{category:'produce',decay:4},'corn':{category:'produce',decay:6},'watermelon':{category:'produce',decay:7},
+  'peach':{category:'produce',decay:5},'peaches':{category:'produce',decay:5},'berries':{category:'produce',decay:4},'zucchini':{category:'produce',decay:7},
+  'chicken':{category:'meat',decay:3},'beef':{category:'meat',decay:4},'fish':{category:'meat',decay:2},
+  'shrimp':{category:'meat',decay:2},'bacon':{category:'meat',decay:7},
+  'rice':{category:'pantry',decay:180},'pasta':{category:'pantry',decay:365},'cereal':{category:'pantry',decay:60},
+  'flour':{category:'pantry',decay:180},'sugar':{category:'pantry',decay:365},'salt':{category:'pantry',decay:720},'oil':{category:'pantry',decay:180},
+  'coffee':{category:'beverages',decay:60},'tea':{category:'beverages',decay:180},'juice':{category:'beverages',decay:10},
+  'water':{category:'beverages',decay:365},'soda':{category:'beverages',decay:180},
+  'ice cream':{category:'frozen',decay:90},'frozen peas':{category:'frozen',decay:180},'pizza':{category:'frozen',decay:120},
+  'detergent':{category:'household',decay:90},'paper towel':{category:'household',decay:60},'paper towels':{category:'household',decay:60},
+  'toilet paper':{category:'household',decay:60},'dish soap':{category:'household',decay:90},'toothpaste':{category:'household',decay:180}
+};
+
+const SUBSTITUTES = {
+  'milk':['almond milk','oat milk','soy milk'],
+  'butter':['margarine','ghee'],
+  'sugar':['honey','maple syrup'],
+  'bread':['tortillas','pita bread'],
+  'beef':['chicken','tofu'],
+  'rice':['quinoa','couscous'],
+  'eggs':['flax egg','tofu scramble']
+};
+
+const SEASONAL_BY_MONTH = {
+  0:[['kale','🥬'],['citrus','🍊'],['cabbage','🥬']], 1:[['grapefruit','🍊'],['leeks','🧅'],['brussels sprouts','🥦']],
+  2:[['artichoke','🌱'],['peas','🫛'],['spinach','🥬']], 3:[['asparagus','🌱'],['strawberries','🍓'],['radish','🌶️']],
+  4:[['cherries','🍒'],['apricots','🍑'],['peas','🫛']], 5:[['blueberries','🫐'],['zucchini','🥒'],['corn','🌽']],
+  6:[['watermelon','🍉'],['peaches','🍑'],['tomatoes','🍅']], 7:[['corn','🌽'],['tomatoes','🍅'],['watermelon','🍉'],['berries','🫐'],['peaches','🍑'],['zucchini','🥒']],
+  8:[['grapes','🍇'],['figs','🌰'],['pumpkin','🎃']], 9:[['apples','🍎'],['pumpkin','🎃'],['sweet potato','🍠']],
+  10:[['cranberries','🔴'],['brussels sprouts','🥦'],['pears','🍐']], 11:[['citrus','🍊'],['pomegranate','🔴'],['kale','🥬']]
+};
+
+const CATALOG = [
+  {name:'Organic Apples',brand:'NatureFresh',price:4.5,category:'produce'},
+  {name:'Whole Milk 1L',brand:'DairyPure',price:3.2,category:'dairy'},
+  {name:'Almond Milk Unsweetened',brand:'NutSprout',price:4.1,category:'dairy'},
+  {name:'Sourdough Bread',brand:'BakeHouse',price:5.0,category:'bakery'},
+  {name:'Whitening Toothpaste',brand:'BrightSmile',price:3.75,category:'household'},
+  {name:'Herbal Toothpaste',brand:'GreenLeaf',price:4.9,category:'household'},
+  {name:'Free-Range Eggs (12)',brand:'HappyHen',price:6.2,category:'dairy'},
+  {name:'Basmati Rice 5kg',brand:'GoldenGrain',price:11.0,category:'pantry'},
+  {name:'Roasted Coffee Beans',brand:'BeanCraft',price:9.5,category:'beverages'},
+  {name:'Frozen Mixed Berries',brand:'ChillFarm',price:5.6,category:'frozen'},
+  {name:'Chicken Breast 1kg',brand:'FarmTable',price:8.3,category:'meat'},
+  {name:'Paper Towels 6-pack',brand:'SoftHome',price:6.9,category:'household'},
+  {name:'Greek Yogurt 500g',brand:'DairyPure',price:3.9,category:'dairy'},
+  {name:'Organic Bananas',brand:'NatureFresh',price:1.9,category:'produce'},
+  {name:'Sparkling Water 6-pack',brand:'PureSpring',price:4.2,category:'beverages'}
+];
+
+const ADD_WORDS = {
+  'en-US':['add','i need','i want','buy','get','put','i want to buy'],
+  'hi-IN':['जोड़ो','चाहिए','खरीदना है','डालो'],
+  'es-ES':['añade','agrega','necesito','quiero comprar','compra'],
+  'fr-FR':['ajoute',"j'ai besoin",'je veux acheter','achète']
+};
+const REMOVE_WORDS = {
+  'en-US':['remove','delete','take off','take out'],
+  'hi-IN':['हटाओ','निकालो'],
+  'es-ES':['quita','elimina','borra'],
+  'fr-FR':['enlève','supprime','retire']
+};
+const FIND_WORDS = {
+  'en-US':['find','search','look for','search for'],
+  'hi-IN':['ढूंढो','खोजो'],
+  'es-ES':['busca','encuentra','buscar'],
+  'fr-FR':['trouve','cherche','rechercher']
+};
+const NUM_WORDS = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,a:1,an:1,dozen:12,couple:2};
+
+/* ---------------- State ---------------- */
+let state = { list: [], history: [], lang: 'en-US' };
+let currentTab = 'list';
+
+async function loadState(){
+  try{
+    const res = await window.storage.get('basket-voice-state', false);
+    if(res && res.value){ state = JSON.parse(res.value); }
+  }catch(e){ /* first run — no saved state yet */ }
+  if(!state.history || state.history.length===0){
+    const now = Date.now(), day = 86400000;
+    state.history = [
+      {name:'milk', purchasedAt: now - 4*day},
+      {name:'bananas', purchasedAt: now - 4*day},
+      {name:'bread', purchasedAt: now - 3*day},
+      {name:'eggs', purchasedAt: now - 10*day},
+      {name:'chicken', purchasedAt: now - 2*day}
+    ];
+    saveState();
+  }
+  if(!state.list) state.list = [];
+}
+async function saveState(){
+  try{ await window.storage.set('basket-voice-state', JSON.stringify(state), false); }catch(e){ /* storage unavailable — app still works this session */ }
+}
+
+/* ---------------- Helpers ---------------- */
+function categorize(name){
+  const key = Object.keys(CATEGORY_MAP).find(k => name===k || name.includes(k) || k.includes(name));
+  return key ? {matchKey:key, ...CATEGORY_MAP[key]} : {matchKey:name, category:'other', decay:14};
+}
+function toast(msg, isError){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.className=''; }, 2600);
+}
+function matchesAny(text, words){ return (words||[]).some(w => text.includes(w.toLowerCase())); }
+
+function parseCommand(raw, lang){
+  const text = raw.toLowerCase().trim();
+  let intent = 'add';
+  const removeWords = [...(REMOVE_WORDS[lang]||[]), ...REMOVE_WORDS['en-US']];
+  const findWords = [...(FIND_WORDS[lang]||[]), ...FIND_WORDS['en-US']];
+  const addWords = [...(ADD_WORDS[lang]||[]), ...ADD_WORDS['en-US']];
+  if(matchesAny(text, removeWords)) intent = 'remove';
+  else if(matchesAny(text, findWords)) intent = 'search';
+  else if(matchesAny(text, addWords)) intent = 'add';
+
+  let maxPrice = null;
+  const priceMatch = text.match(/(?:under|less than)\s*\$?(\d+(\.\d+)?)/) || text.match(/\$?(\d+(\.\d+)?)\s*(?:dollars\s*)?or less/);
+  if(priceMatch) maxPrice = parseFloat(priceMatch[1]);
+
+  let brand = null;
+  const brandMatch = text.match(/brand\s+([a-z]+)/);
+  if(brandMatch) brand = brandMatch[1];
+
+  let qty = 1;
+  const digitMatch = text.match(/\b(\d+)\b/);
+  if(digitMatch && !(priceMatch && priceMatch[1]===digitMatch[1])) qty = parseInt(digitMatch[1]);
+  else{
+    for(const w in NUM_WORDS){ if(new RegExp('\\b'+w+'\\b').test(text)){ qty = NUM_WORDS[w]; break; } }
+  }
+
+  let item = text;
+  const stripPatterns = [
+    ...addWords, ...removeWords, ...findWords,
+    'to my list','from my list','please','my list',
+    'under\\s*\\$?\\d+(\\.\\d+)?','less than\\s*\\$?\\d+(\\.\\d+)?','\\$?\\d+(\\.\\d+)?\\s*dollars\\s*or less',
+    'brand\\s+\\w+', '\\b\\d+\\b', ...Object.keys(NUM_WORDS).map(w=>'\\b'+w+'\\b'),
+    'bottles? of','liters? of','kg of','packs? of'
+  ];
+  stripPatterns.forEach(p => { try{ item = item.replace(new RegExp(p,'g'), ' '); }catch(e){} });
+  item = item.replace(/\s+/g,' ').trim();
+
+  return {intent, item, qty, maxPrice, brand};
+}
+
+/* ---------------- Actions ---------------- */
+function addItemToList(name, qty){
+  if(!name) return;
+  const cat = categorize(name);
+  const existing = state.list.find(i => i.name===name);
+  if(existing){ existing.qty += qty; }
+  else{ state.list.push({id: Date.now()+Math.random(), name, qty, category: cat.category, addedAt: Date.now()}); }
+  state.history = state.history.filter(h => h.name !== name);
+  state.history.push({name, purchasedAt: Date.now()});
+  saveState();
+  renderAll();
+}
+function removeItemFromList(name){
+  const before = state.list.length;
+  state.list = state.list.filter(i => !(i.name===name || i.name.includes(name) || name.includes(i.name)));
+  if(state.list.length < before){ saveState(); renderAll(); }
+  return before !== state.list.length;
+}
+function removeById(id){
+  state.list = state.list.filter(i => i.id !== id);
+  saveState(); renderAll();
+}
+
+function executeParsed(parsed){
+  document.getElementById('parseChip').className = 'parse-chip show';
+  document.getElementById('parseChip').textContent =
+    `intent: ${parsed.intent} · item: "${parsed.item || '—'}" · qty: ${parsed.qty}` +
+    (parsed.maxPrice ? ` · max $${parsed.maxPrice}` : '') + (parsed.brand ? ` · brand: ${parsed.brand}` : '');
+
+  if(parsed.intent === 'add'){
+    if(!parsed.item){ toast("Didn't catch an item name — try again", true); return; }
+    addItemToList(parsed.item, parsed.qty);
+    toast(`Added ${parsed.qty} × ${parsed.item}`);
+  } else if(parsed.intent === 'remove'){
+    const ok = removeItemFromList(parsed.item);
+    toast(ok ? `Removed ${parsed.item}` : `Couldn't find "${parsed.item}" on your list`, !ok);
+  } else if(parsed.intent === 'search'){
+    switchTab('search');
+    document.getElementById('searchInput').value = parsed.item || '';
+    runSearch(parsed.item, parsed.maxPrice, parsed.brand);
+  }
+}
+
+/* ---------------- Speech recognition ---------------- */
+let recognition = null;
+function setupRecognition(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    document.getElementById('orbStatus').textContent = 'voice not supported here — use the text box below';
+    return;
+  }
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = state.lang;
+
+  recognition.onstart = () => {
+    document.getElementById('orb').classList.add('listening');
+    document.getElementById('orbStatus').textContent = 'listening…';
+  };
+  recognition.onresult = (e) => {
+    let txt = '';
+    for(let i=0;i<e.results.length;i++){ txt += e.results[i][0].transcript; }
+    document.getElementById('transcript').textContent = txt;
+    if(e.results[0].isFinal){
+      const parsed = parseCommand(txt, state.lang);
+      executeParsed(parsed);
+    }
+  };
+  recognition.onerror = (e) => {
+    document.getElementById('orb').classList.remove('listening');
+    document.getElementById('orbStatus').textContent = 'tap the orb, or type below';
+    toast(e.error === 'not-allowed' ? 'Microphone permission denied — use the text box' : 'Voice error — try typing instead', true);
+  };
+  recognition.onend = () => {
+    document.getElementById('orb').classList.remove('listening');
+    document.getElementById('orbStatus').textContent = 'tap the orb, or type below';
+  };
+}
+document.getElementById('orb').addEventListener('click', () => {
+  if(!recognition){ toast('Voice not supported in this browser — try the text box', true); return; }
+  try{ recognition.lang = state.lang; recognition.start(); }catch(e){ /* already running */ }
+});
+document.getElementById('langSelect').addEventListener('change', (e) => { state.lang = e.target.value; saveState(); });
+
+document.getElementById('sendText').addEventListener('click', submitText);
+document.getElementById('textInput').addEventListener('keydown', (e) => { if(e.key==='Enter') submitText(); });
+function submitText(){
+  const val = document.getElementById('textInput').value.trim();
+  if(!val) return;
+  document.getElementById('transcript').textContent = val;
+  const parsed = parseCommand(val, state.lang);
+  executeParsed(parsed);
+  document.getElementById('textInput').value = '';
+}
+
+/* ---------------- Tabs ---------------- */
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-'+tab));
+  if(tab==='route') renderRoute();
+  if(tab==='pulse') renderPulse();
+  if(tab==='season') renderSeason();
+}
+
+/* ---------------- Rendering ---------------- */
+function renderAll(){
+  renderList();
+  if(currentTab==='route') renderRoute();
+  if(currentTab==='pulse') renderPulse();
+}
+
+function renderList(){
+  const el = document.getElementById('listItems');
+  if(state.list.length===0){ el.innerHTML = '<div class="empty">Your list is empty. Try the orb: "add milk"</div>'; return; }
+  el.innerHTML = state.list.map(item => {
+    const subs = SUBSTITUTES[categorize(item.name).matchKey] || [];
+    return `
+    <div class="item-card">
+      <div class="cat-dot" style="background:${CAT_COLOR[item.category]}"></div>
+      <div class="info">
+        <div class="name">${item.name}</div>
+        <div class="meta">${AISLE_LABEL[item.category]} · qty ${item.qty}</div>
+        ${subs.length ? `<div class="sub-row" id="sub-${item.id}">${subs.map(s=>`<span class="sub-chip" onclick="swapItem(${item.id}, '${item.name}', '${s}')">↺ ${s}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="actions">
+        ${subs.length ? `<button class="icon-btn" title="Mark unavailable / see substitutes" onclick="toggleSubs(${item.id})">⇄</button>` : ''}
+        <button class="icon-btn" title="Remove" onclick="removeById(${item.id})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleSubs(id){ document.getElementById('sub-'+id).classList.toggle('show'); }
+function swapItem(id, oldName, newName){
+  removeById(id);
+  addItemToList(newName, 1);
+  toast(`Swapped ${oldName} → ${newName}`);
+}
+
+function renderRoute(){
+  const el = document.getElementById('routeItems');
+  if(state.list.length===0){ el.innerHTML = '<div class="empty">Add items to see your walking route.</div>'; return; }
+  const byCat = {};
+  state.list.forEach(i => { (byCat[i.category] = byCat[i.category]||[]).push(i); });
+  const orderedCats = AISLE_ORDER.filter(c => byCat[c]);
+  el.innerHTML = orderedCats.map((c, idx) => `
+    <div class="stop">
+      <div class="num">${idx+1}</div>
+      <div class="cat-label">${AISLE_LABEL[c]}</div>
+      <div class="chips">${byCat[c].map(i=>`<span>${i.name} ×${i.qty}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function renderPulse(){
+  const el = document.getElementById('pulseItems');
+  const now = Date.now(), day = 86400000;
+  const rows = state.history.map(h => {
+    const cat = categorize(h.name);
+    const daysSince = (now - h.purchasedAt) / day;
+    const pct = Math.max(0, Math.round(100 - (daysSince / cat.decay) * 100));
+    const daysLeft = Math.max(0, Math.round(cat.decay - daysSince));
+    return {...h, pct, daysLeft, category: cat.category};
+  }).sort((a,b) => a.pct - b.pct);
+
+  if(rows.length===0){ el.innerHTML = '<div class="empty">No purchase history yet — add a few items first.</div>'; return; }
+
+  el.innerHTML = rows.map(r => {
+    const color = r.pct <= 25 ? 'var(--tomato)' : (r.pct <= 55 ? 'var(--citrus)' : 'var(--basil)');
+    const alreadyOnList = state.list.some(i => i.name === r.name);
+    return `
+    <div class="pulse-card">
+      <div class="pulse-top">
+        <span class="name">${r.name}</span>
+        <span class="days">${r.daysLeft}d left · ${r.pct}%</span>
+      </div>
+      <div class="meter"><div class="meter-fill" style="width:${r.pct}%;background:${color}"></div></div>
+      ${r.pct <= 25 ? `<span class="low-tag">Running low</span>` : ''}
+      ${!alreadyOnList ? `<button class="quick-add" onclick="addItemToList('${r.name}', 1)">+ Add to list</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderSeason(){
+  const month = new Date().getMonth();
+  const monthName = new Date().toLocaleString('default', {month:'long'});
+  document.getElementById('seasonTitle').textContent = `In season — ${monthName}`;
+  const items = SEASONAL_BY_MONTH[month] || [];
+  document.getElementById('seasonItems').innerHTML = items.map(([name, emoji]) => `
+    <div class="season-item">
+      <div class="emoji">${emoji}</div>
+      <div class="name">${name}</div>
+      <button onclick="addItemToList('${name}', 1)">+ Add</button>
+    </div>
+  `).join('');
+}
+
+function runSearch(query, maxPrice, brand){
+  query = (query||'').toLowerCase().trim();
+  const results = CATALOG.filter(p => {
+    const matchesQuery = !query || p.name.toLowerCase().includes(query) || p.category.includes(query);
+    const matchesPrice = !maxPrice || p.price <= maxPrice;
+    const matchesBrand = !brand || p.brand.toLowerCase().includes(brand.toLowerCase());
+    return matchesQuery && matchesPrice && matchesBrand;
+  });
+  const el = document.getElementById('searchResults');
+  if(results.length===0){ el.innerHTML = '<div class="empty">No matching products.</div>'; return; }
+  el.innerHTML = results.map(p => `
+    <div class="product-card">
+      <div>
+        <div class="pname">${p.name}</div>
+        <div class="pbrand">${p.brand}</div>
+      </div>
+      <div class="product-row-right">
+        <span class="pprice">$${p.price.toFixed(2)}</span>
+        <button class="icon-btn" title="Add to list" onclick="addItemToList('${p.name.toLowerCase()}', 1)">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+document.getElementById('searchInput').addEventListener('input', (e) => runSearch(e.target.value, null, null));
+
+/* ---------------- Init ---------------- */
+(async function init(){
+  await loadState();
+  document.getElementById('langSelect').value = state.lang;
+  setupRecognition();
+  renderAll();
+})();
+</script>
+</body>
+</html>
